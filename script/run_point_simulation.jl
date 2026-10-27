@@ -275,12 +275,12 @@ include("tuning_track.jl")
     #     "z0.1" => [("TUNING", "params", "z0_snow") =>  0.1],
     ]
     albedo = [
-        "alb default" => Pair{Tuple,Any}[],       
-        "alb alradt" => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; ALRADT = false)],
-        "alb amin0.7"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; amin = 0.7)],
-        "alb amin0.5"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; amin = 0.5)],
-        "alb adm130"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adm = 130)],
-        "alb adm70"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adm = 70)],
+    #     "alb default" => Pair{Tuple,Any}[],       
+    #     "alb alradt" => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; ALRADT = false)],
+    #     "alb amin0.7"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; amin = 0.7)],
+    #     "alb amin0.5"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; amin = 0.5)],
+    #     "alb adm130"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adm = 130)],
+    #     "alb adm70"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adm = 70)],
         # "alb alradt+amin0.65"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; ALRADT = false, amin = 0.65)],
         # "alb alradt+amin0.65+Sfminelev"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; ALRADT = false, amin = 0.65, Sfmin = ElevationTuned((1500, 2500), (10, 5)))],
         # "alb alradt+amin0.65+adcelev"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; ALRADT = false, amin = 0.65, adc = ElevationTuned((1500, 2500), (3000, 5000)))],
@@ -292,12 +292,13 @@ include("tuning_track.jl")
         # "alb alradt+Sfmin15"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; Sfmin = 15)],
         # "adc1200"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adc = ElevationTuned((0, 4000), (1200, 1200)))],
         # "adc800"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adc = ElevationTuned((0, 4000), (800, 800)))],
-        "alb slf"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adm = 130, adc = ElevationTuned((1500, 2300), (3000, 6000)))],
+        # "alb slf"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adm = 130, adc = ElevationTuned((1500, 2300), (3000, 6000)))],
+          "alb slf+amin0.55"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adm = 130, adc = ElevationTuned((1500, 2300), (3000, 6000)), amin=0.55)],
         # "alb alradt+amin0.7+adcelev2"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; ALRADT = false, amin = 0.7, adc = ElevationTuned((1300, 2500), (1000, 5000)))],
         # "alb alradt+amin0.65+adcelev2"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; ALRADT = false, amin = 0.65, adc = ElevationTuned((1300, 2500), (1000, 5000)))],
     ]
 
-    runs = product_runs(precips, z0)   # precips, z0, albedo 
+    runs = product_runs(precips, albedo)   # precips, z0, albedo 
 
 # **************************************************************************************************************
 # Load data
