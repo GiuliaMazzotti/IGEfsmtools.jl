@@ -6,6 +6,10 @@ Base.@kwdef struct MaxBiasPrecip{Tf} <: AbstractPrecip{Tf}
     mult::Tf = 1
 end
 
+Base.@kwdef struct YearMaxBiasPrecip{Tf} <: AbstractPrecip{Tf}
+    mult::Tf = 1
+end
+
 Base.@kwdef struct LinearPrecip{Tf} <: AbstractPrecip{Tf}
     mult::Tf = 0.00014
     cst::Tf = 0.68
@@ -37,7 +41,17 @@ Base.@kwdef struct TanhPrecip{Tf} <: AbstractPrecip{Tf}
     cst::Tf = 1.116
 end
 
+function list_to_table(list)
+    ids = sort(unique(list.id))
+    yrs = sort(unique(list.year))
+    factors  = Dict((r.year, r.id) => r.factor for r in eachrow(list))
+    table   = [get(factors, (y, id), 1.0) for id in ids, y in yrs]                 # stations × années, défaut = 1
+    return (data = table, ids = ids, years = yrs)
+end
+
 @inline precip_cor(c::MaxBiasPrecip{Tf}, bias_list) where {Tf} = Tf.(bias_list) .* c.mult
+
+@inline precip_cor(c::YearMaxBiasPrecip{Tf}, bias_list) where {Tf} = Tf.(list_to_table(bias_list).data) .* c.mult
 
 @inline precip_cor(c::LinearPrecip{Tf}, elevation) where {Tf} = Tf.(elevation) .* c.mult .+ c.cst
 

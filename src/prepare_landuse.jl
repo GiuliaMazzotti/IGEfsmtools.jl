@@ -10,8 +10,10 @@ function prepare_landuse(settings::Dict)
         sort!(shapefile, [:ID])
     end
 
-    if settings["prec_multi"] isa IGEfsmtools.SchemeSpec{MaxBiasPrecip}
-        precip_file = CSV.read("C:/Users/navarrel/Documents/Workspace/Plots/figure/calib/stations/metrics_max_hs.csv", DataFrame;).factor[:]
+    if settings["prec_multi"] isa IGEfsmtools.SchemeSpec{MaxBiasPrecip} 
+        precip_file = CSV.read("C:/Users/navarrel/Documents/Workspace/Calib/sim_2010_2024_select/metrics_max_hs.csv", DataFrame;).factor[:]
+    elseif settings["prec_multi"] isa IGEfsmtools.SchemeSpec{YearMaxBiasPrecip} 
+        precip_file = CSV.read("C:/Users/navarrel/Documents/Workspace/Calib/sim_2010_2024_select/metrics_max_hs.csv", DataFrame;)
     else 
         precip_file = shapefile.Elevation[:]
     end
