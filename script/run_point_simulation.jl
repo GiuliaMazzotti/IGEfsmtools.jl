@@ -137,11 +137,12 @@ Run simulation using cached operational forcing.
 """
 function run_simulation(forcing, landuse, times, settings, Tf, verbose = true)
 
+    settings_init, settings_tuning = settings["INIT"], settings["TUNING"] 
     # Setup model on the selected stations
     nstat = size(forcing.Sdir[:, :], 1)
     grid = Grid(Tf; Nx = nstat, Ny = 1)
-    build_physics!(grid, settings, landuse)
-    physics = get(settings, "physics", Dict())
+    build_physics!(grid, settings_tuning, landuse)
+    physics = get(settings_tuning, "physics", Dict())
     schemes = (; (Symbol(k) => v for (k, v) in physics)...)
     if ndims(landuse["prec_multi"]["data"]) == 1
         fsm = FSM(grid, landuse; schemes...)
@@ -157,7 +158,14 @@ function run_simulation(forcing, landuse, times, settings, Tf, verbose = true)
         dict_yr = Dict(y => k for (k, y) in enumerate(unique(Dates.year.(times))))
         idx_yr = [get(dict_yr, year(t - Month(7) -Hour(6)), 0) for t in times] 
     end
-    apply_params!(fsm, settings["params"])
+    if settings_tuning["params"]["Tprof"] isa AbstractString
+        Tprof = Dataset(settings_tuning["params"]["Tprof"]) 
+        settings_tuning["params"]["Tprof"] = reshape(Tf.(disallowmissing(Tprof["Tair"][:][Int32.(filter(!isnothing, indexin(settings_init["list_id"], Tprof["Number_of_points"][:])))])), fsm.grid.Nx, fsm.grid.Ny)
+    else
+        Tprof = Tf.(settings_tuning["params"]["Tprof"])
+        settings_tuning["params"]["Tprof"] = Tprof * ones(Tf, nstat, 1)
+    end
+    apply_params!(fsm, settings_tuning["params"])
     met = MET{Tf}(Nx = nstat)
 
     # Pre-allocate results
@@ -231,10 +239,10 @@ function run_comparison(settings, obs, runs, Tf; verbose = true)
         settings_init, settings_tuning = s["INIT"], s["TUNING"]
 
         landuse, Nx, Ny = prepare_landuse(settings_init)        
-        snowdepth = run_simulation(forcing, landuse, times, settings_tuning, Tf, verbose)
+        snowdepth = run_simulation(forcing, landuse, times, s, Tf, verbose)
 
         run_id, _ = set_run_id(s)
-        log_run("C:/Users/navarrel/Documents/Workspace/Calib/test/runs_tuning.md", run_id, s)
+        log_run("C:/Users/navarrel/Documents/Workspace/Calib/sim_2010_2024_select/runs_tuning.md", run_id, s)
 
         sim = (
             time = collect(times), 
@@ -246,7 +254,6 @@ function run_comparison(settings, obs, runs, Tf; verbose = true)
             )
         
         save_sim(sim, joinpath(settings_path["sim"], "sim_$(run_id).nc")) 
-        @infiltrate
         push!(all_metrics, station_yearly_metrics(obs, sim, name, run_id))
         push!(sims, (name, run_id) => sim)
     end
@@ -261,6 +268,8 @@ end
 
 Tf = Float32
 verbose = true
+include("data_management.jl")
+include("metrics.jl")
 include("comparison_plots.jl")
 include("tuning_track.jl")
 
@@ -276,13 +285,14 @@ include("tuning_track.jl")
 
     precips = [
         # "default" => [("INIT", "prec_multi") => scheme(LinearPrecip; mult = 0, cst = 1)],
+        # "default4" => [("INIT", "prec_multi") => scheme(YearMaxDateBiasPrecip; )]
         # "105%" => [("INIT", "prec_multi") => scheme(LinearPrecip; mult = 0, cst = 1.05)],
         # "95%" => [("INIT", "prec_multi") => scheme(LinearPrecip; mult = 0, cst = 0.95)],
         # "linear" => [("INIT", "prec_multi") => scheme(LinearPrecip; )],
         # "exp" => [("INIT", "prec_multi") => scheme(ExpPrecip; )],
-        "bias" => [("INIT", "prec_multi") => scheme(YearMaxBiasPrecip; )],
-        "bias105%" => [("INIT", "prec_multi") => scheme(YearMaxBiasPrecip; mult = 1.05)],
-        "bias95%" => [("INIT", "prec_multi") => scheme(YearMaxBiasPrecip;  mult = 0.95)],
+        "bias" => [("INIT", "prec_multi") => scheme(YearMaxDateBiasPrecip; )],
+        "bias105%" => [("INIT", "prec_multi") => scheme(YearMaxDateBiasPrecip; mult = 1.05)],
+        "bias95%" => [("INIT", "prec_multi") => scheme(YearMaxDateBiasPrecip;  mult = 0.95)],
 
     ]
     z0 = [
@@ -333,7 +343,7 @@ include("tuning_track.jl")
         # "alb alradt+amin0.65+adcelev2"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; ALRADT = false, amin = 0.65, adc = ElevationTuned((1300, 2500), (1000, 5000)))],
     ]
 
-    runs = product_runs(precips)   # precips, z0, albedo 
+    runs = product_runs(precips, z0, albedo)   # precips, z0, albedo 
 
 # **************************************************************************************************************
 # Load data

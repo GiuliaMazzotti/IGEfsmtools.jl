@@ -21,7 +21,7 @@ function build_settings()
         ),
         "TUNING" => Dict(
             "physics" => Dict(),
-            "params" => Dict{String, Any}("Tprof" => 273.15),
+            "params" => Dict{String, Any}("Tprof" => "C:/Users/navarrel/Documents/Workspace/Data/s2m/postes/meteo/Tinit_allstations_alpes_1958080106_2024080106.nc"), # 273.15 #"C:/Users/navarrel/Documents/Workspace/Data/s2m/postes/meteo/Tinit_allstations_alpes_1958080106_2024080106.nc"
             "tile" => "open"
         )
     )
@@ -29,10 +29,10 @@ end
 
 function build_path_settings()
     return OrderedDict(
-        "metrics" => "C:/Users/navarrel/Documents/Workspace/Calib/test/metrics.csv",  #z0/metrics_z0.csv #precip/metrics_precip #sim_2010_2024_select
-        "hs_metrics" => "C:/Users/navarrel/Documents/Workspace/Calib/test/metrics_max_hs.csv",
-        "plot" => "C:/Users/navarrel/Documents/Workspace/Calib/test/",
-        "sim" => "C:/Users/navarrel/Documents/Workspace/Calib/test/"
+        "metrics" => "C:/Users/navarrel/Documents/Workspace/Calib/sim_2010_2024_select/metrics.csv",  #z0/metrics_z0.csv #precip/metrics_precip #sim_2010_2024_select
+        "hs_metrics" => "C:/Users/navarrel/Documents/Workspace/Calib/sim_2010_2024_select/metrics_max_hs.csv",
+        "plot" => "C:/Users/navarrel/Documents/Workspace/Calib/sim_2010_2024_select/plots/",
+        "sim" => "C:/Users/navarrel/Documents/Workspace/Calib/sim_2010_2024_select/"
     )
 end
 
