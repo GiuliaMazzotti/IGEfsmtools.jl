@@ -12,7 +12,7 @@ sims = load_sims_dir(sim_dir_path)
 # **** Max hs metrics (precip bias factor) ****
 # Only for raw sim
 # possible not to overwrite the file
-all_factors = max_hs_factors_runs(obs, sims, groups=groups)
+all_factors = max_hs_factors_runs(obs, sims; groups=groups)
 CSV.write(settings_path["hs_metrics"], all_factors)
 
 # **** Best config metrics ****
@@ -20,9 +20,10 @@ best_sims = best_sims_per_station_per_year(settings_path["metrics_years"], sims)
 CSV.write(settings_path["best_metrics"], best_sims[2])
 
 # *************************************************************************
-# Main plots
+# Time series
 # *************************************************************************
 # **** Bands plot ****
+# On a single fig, plots one graph per group 
 fig = plot_runs(obs, sims; groups = groups)
 # save(settings_path["plot"]*"snowdepth_band.png", fig)
 
@@ -49,7 +50,7 @@ end
 period = (DateTime(2018,8,1), DateTime(2023,7,31))
 figs = plot_year_runs(obs, sims; groups, period = period, fsize = (1400, 600))
 for (label, f) in figs
-    save(settings_path["plot"]*"plot_$(replace(label, r"[^A-Za-z0-9]+" => "_"))_$(year(period[1]))-$(year(period[2])).png", f)
+    save(settings_path["plot"]*"/time_series/snowdepth_$(replace(label, r"[^A-Za-z0-9]+" => "_"))_$(year(period[1]))-$(year(period[2])).png", f)
 end
 
 # *************************************************************************
@@ -75,34 +76,36 @@ save(settings_path["plot"]*"bias_heatmap.png", heatmap)
 # *************************************************************************
 sims_by_station, ranking_metrics = best_sims_per_station_per_year(settings_path["metrics"], sim_dir; n = 10)
 
-for id in sort(collect(keys(sims_by_station)))
-    g = station_groups([id], names_of)
-    figs = plot_year_runs(obs, sims_by_station[id]; groups = g, period = period, fsize = (1400, 700))
-    for (title, f) in figs
-        name = replace(title, r"[^A-Za-z0-9]+" => "_")
-        save(settings_path["plot"] * "_$(name)_$(year(period[1]))-$(year(period[2])).png", f)
-    end
-end 
+# for (id, y) in sort(collect(keys(sims_by_station)))
+#     g = station_groups([id], names_of)
+#     figs = plot_year_runs(obs, sims_by_station[id, y]; groups = g, period = period, fsize = (1400, 700))
+#     for (title, f) in figs
+#         name = replace(title, r"[^A-Za-z0-9]+" => "_")
+#         save(settings_path["plot"] * "_$(name)_$(year(period[1]))-$(year(period[2])).png", f)
+#     end
+# end 
 
 #*********************
 ids = sort(collect(skipmissing(settings["INIT"]["list_id"])))
 
+# plots heatmap of all configurations by station averaged over time
 for id in ids
     g = station_groups([id], names_of)
-    fig = heatmap_metrics_ensemble(settings_path["metrics"]; col = :rmse, groups = g, ncols = 3)
+    fig = heatmap_metrics_ensemble(settings_path["metrics"]; col = :bias, groups = g, ncols = 3)
     name = replace(first(g)[1], r"[^A-Za-z0-9]+" => "_")
-    save(settings_path["heatmap_station"] * "_$(name).png", fig)
+    save(settings_path["plot"] * "heatmap_bias_$(name).png", fig)
 end
 
-years = [2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024]
+years = [2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023]
 
- for id in ids
+# plots heatmap of all configurations by station by year
+for id in ids
     g = station_groups([id], names_of)
     name = replace(first(g)[1], r"[^A-Za-z0-9]+" => "_")
     for y in years
         try
-            fig = heatmap_metrics_ensemble(path_year, :bias; groups = g, years = [y], ncols = 3)
-            save("C:/Users/navarrel/Documents/Workspace/Calib/sim_2010_2024_select/plots/" * "heatmap_bias_$(name)_$(y).png", fig)
+            fig = heatmap_metrics_ensemble(path_year; col = :bias, groups = g, years = [y], ncols = 3)
+            save(settings_path["plot"] * "heatmap_bias_$(name)_$(y).png", fig)
         catch e
             @warn "skip $id $y" e
         end
@@ -111,3 +114,7 @@ end
 
 #*********************
 heatmap_grouped(metrics_path; groupcol = :altitude, col = :bias)
+
+#*********************
+heatmap = heatmap_metaanalysis(settings_path["hs_metrics"]; col=:factor_date)
+save(settings_path["plot"]*"heatmap_factor_date.png", heatmap) 

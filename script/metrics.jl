@@ -65,7 +65,7 @@ max_pairs_date(al; kw...) = yearly_pairs(al; mode = :obs_date, kw...)
 # **************************************
 # 1. HS factor per year, per group (usually a station), for one config.
 #    Both factors are stored; `factor` is the one selected by `mode`.
-function max_hs_factors(obs, sim, config; groups, yearfun = hyear, tol = 0.0, min_obs_days = 0)
+function max_hs_factors(obs, sim, config; groups, yearfun = hyear, tol = 0.0, min_obs_days = 0, fmin = 1e-3, fmax = 5.0)
     al = align_data(obs, daily_mean(sim))
     obs_max, sim_own,  years = yearly_pairs(al; mode = :own_max,  yearfun)
     _,       sim_date, _     = yearly_pairs(al; mode = :obs_date, yearfun)
@@ -78,12 +78,14 @@ function max_hs_factors(obs, sim, config; groups, yearfun = hyear, tol = 0.0, mi
                    .!((obs_max .<= tol) .& (sim .<= tol)) .& (sim .> 0) .& (nobs .>= min_obs_days)
     v_own, v_date = isvalid(sim_own), isvalid(sim_date)
 
+    bounded(f) = (fmin < f < fmax) ? f : 1.0
+
     rows = NamedTuple[]
     for (title, sel) in groups
         M = cell_mask(sel, al.altitudes, al.ids, years)
         for c in findall(M)                                    # all years x stations of the group
-            f_own  = v_own[c]  ? obs_max[c] / sim_own[c]  : 1.0
-            f_date = v_date[c] ? obs_max[c] / sim_date[c] : 1.0
+            f_own  = v_own[c]  ? bounded(obs_max[c] / sim_own[c])  : 1.0
+            f_date = v_date[c] ? bounded(obs_max[c] / sim_date[c]) : 1.0
             push!(rows, (config = cfg_name(config), run_id = cfg_id(config), group = title,
                          year = years[c[1]], id = al.ids[c[2]], n_obs_days = nobs[c],
                          obs_max = obs_max[c], sim_max_own = sim_own[c], sim_at_obs_date = sim_date[c],
@@ -151,13 +153,14 @@ station_year_metrics_runs(obs, sims; kwargs...) =
 ## *************************************
 # ****** Best metrics selection *******
 # **************************************
-function best_sims_per_station_per_year(metrics_path, sims; n = 1, col = :bias, by_abs = false)
+function best_sims_per_station_per_year(metrics_path, sims; n = 1, col = :bias, by_abs = true)
     df = CSV.read(metrics_path, DataFrame; types = Dict(:run_id => String))
     df = filter(r -> !ismissing(r[col]) && !isnan(r[col]), df)
     by_abs && (df[!, col] = abs.(df[!, col]))
 
     # config -> sim, from the labels of `sims`
-    by_cfg = Dict(string(l)[5:end] => s for (l, s) in sims)
+    # by_cfg = Dict(string(l)[5:end] => s for (l, s) in sims) # for loaded sims
+    by_cfg = Dict(i => s for ((l, i), s) in sims)             # for sims in run
     getrun(r) = get(by_cfg, String(r.run_id), nothing)
 
     df = filter(r -> !isnothing(getrun(r)), df)

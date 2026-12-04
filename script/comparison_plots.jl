@@ -131,8 +131,8 @@ function plot_year_runs(obs, sims; groups, period = (nothing, nothing), fsize = 
 
             stat_text = if length(om) >= min_days
                 "$(label)\n" *
-                "RMSE: $(round(rmse(sm, om), digits = 3)) m, " *
-                "Bias: $(round(bias(sm, om), digits = 3)) m, " *
+                "RMSE: $(round(rmse(sm, om), digits = 3)) m,\n" *
+                "Bias: $(round(bias(sm, om), digits = 3)) m,\n" *
                 "R²:   $(round(r2(sm, om), digits = 3))"
             else
                 "$(label)\nnot enough days ($(length(om)))"
@@ -358,11 +358,11 @@ function heatmap_metaanalysis(metrics_path; col = :bias, panel = (2500, 1500))
 
     fig = Figure(size = panel)
     ax = Axis(fig[1, 1];
-              xlabel = "id", ylabel = "year",
-              xticks = (eachindex(ids), string.(ids)),
-              yticks = (eachindex(yrs), string.(yrs)),
-              xticklabelrotation = π/4)
-    hm = heatmap!(ax, Z; colormap = cmap, colorrange = crange, nan_color = :lightgray)
+            xlabel = "id", ylabel = "year",
+            xticks = (eachindex(ids), string.(ids)),
+            yticks = (eachindex(yrs), string.(yrs)),
+            xticklabelrotation = π/4)
+    hm = heatmap!(ax, Z; colormap = cmap, colorrange = crange, nan_color = :lightgray) #crange #(0, 5)
     Colorbar(fig[1, 2], hm; label = uppercase(String(col)))
     return fig
 end
@@ -418,5 +418,75 @@ function heatmap_grouped(metrics_path; col = :bias, groupcol = :altitude)
     end
 
     Colorbar(fig[1, 2], hm; label = uppercase(String(col)))
+    return fig
+end
+
+function heatmap_params_grouped(metrics_path; param::Symbol = :bias, groupcol = :altitude,
+                                bands = nothing, cmap = :viridis, rank = nothing)
+    df = CSV.read(metrics_path, DataFrame)
+    rank === nothing || (df = filter(:rank => ==(rank), df))
+    df = dropmissing(df, groupcol)
+
+    df.val = [getproperty(parse_config(c), param) for c in df.config]
+    df = filter(r -> !isnan(r.val), df)
+    isempty(df) && error("Paramètre $param introuvable dans les configs")
+
+    # groupe : valeur brute (massif), ou bande d'altitude si `bands` est donné
+    # ex. bands = [0, 1000, 1500, 2000, 2500, 3500]
+    if bands === nothing
+        df.grp = df[!, groupcol]
+    else
+        df.grp = [searchsortedlast(bands, a) for a in df[!, groupcol]]
+        df = filter(r -> 1 <= r.grp < length(bands), df)
+    end
+
+    glabel(g) = bands === nothing ? "$groupcol $g" : "$(bands[g])–$(bands[g+1]) m"
+    # if bands === nothing
+    #     df.grp = df[!, groupcol]
+    #     glabel(g) = "$groupcol $g"
+    # else
+    #     df.grp = [searchsortedlast(bands, a) for a in df[!, groupcol]]
+    #     df = filter(r -> 1 <= r.grp < length(bands), df)
+    #     glabel(g) = "$(bands[g])–$(bands[g+1]) m"
+    # end
+
+    agg = combine(groupby(df, [:id, :year, :grp]), :val => mean => :val)
+
+    gs  = sort(unique(agg.grp))
+    yrs = sort(unique(agg.year))
+
+    # ids ordonnés par groupe pour que les groupes restent contigus
+    ids, counts = Int[], Int[]
+    for g in gs
+        ids_g = sort(unique(agg.id[agg.grp .== g]))
+        append!(ids, ids_g)
+        push!(counts, length(ids_g))
+    end
+    iidx = Dict(i => k for (k, i) in enumerate(ids))
+    yidx = Dict(y => k for (k, y) in enumerate(yrs))
+
+    Z = fill(NaN, length(ids), length(yrs))
+    for r in eachrow(agg)
+        Z[iidx[r.id], yidx[r.year]] = r.val
+    end
+
+    fig = Figure(size = (max(900, 30 * length(ids)) + 80, 620))
+    ax = Axis(fig[1, 1]; xlabel = "id", ylabel = "year", title = "best config: $param",
+              xticks = (eachindex(ids), string.(ids)),
+              yticks = (eachindex(yrs), string.(yrs)),
+              xticklabelrotation = π/4)
+    hm = heatmap!(ax, Z; colormap = cmap, nan_color = :lightgray)
+
+    # séparateurs et étiquettes de groupe
+    edge = 0.5
+    for (k, g) in enumerate(gs)
+        n = counts[k]
+        edge += n
+        k < length(gs) && vlines!(ax, edge; color = :black, linewidth = 2)
+        text!(ax, edge - n/2, length(yrs) + 0.8; text = "$(glabel(g)) (n=$n)",
+              align = (:center, :bottom), fontsize = 12)
+    end
+
+    Colorbar(fig[1, 2], hm; label = string(param))
     return fig
 end

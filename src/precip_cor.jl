@@ -10,8 +10,22 @@ Base.@kwdef struct YearMaxBiasPrecip{Tf} <: AbstractPrecip{Tf}
     mult::Tf = 1
 end
 
+Base.@kwdef struct YearMaxElevBiasPrecip{Tf} <: AbstractPrecip{Tf}
+    mult1::Tf = 0.95
+    mult2::Tf = 1
+    mult3::Tf = 1.05
+    elev1::Tf = 1000
+    elev2::Tf = 2000
+end
+
 Base.@kwdef struct YearMaxDateBiasPrecip{Tf} <: AbstractPrecip{Tf}
     mult::Tf = 1
+end
+
+Base.@kwdef struct YearMaxDateElevBiasPrecip{Tf} <: AbstractPrecip{Tf}
+    mult::Tf = 1
+    elev1::Tf = 1000
+    elev2::Tf = 2000
 end
 
 Base.@kwdef struct LinearPrecip{Tf} <: AbstractPrecip{Tf}
@@ -58,7 +72,11 @@ end
 
 @inline precip_cor(c::YearMaxBiasPrecip{Tf}, bias_list) where {Tf} = Tf.(list_to_table(bias_list, :factor_own).data) .* c.mult
 
+@inline precip_cor(c::YearMaxElevBiasPrecip{Tf}, (bias_list, elevation)) where {Tf} = Tf.(list_to_table(bias_list, :factor_own).data) .* ifelse.(elevation .< c.elev1, c.mult1, ifelse.(elevation .> c.elev2, c.mult3, c.mult2))
+
 @inline precip_cor(c::YearMaxDateBiasPrecip{Tf}, bias_list) where {Tf} = Tf.(list_to_table(bias_list, :factor_date).data) .* c.mult
+
+@inline precip_cor(c::YearMaxDateElevBiasPrecip{Tf}, (bias_list, elevation)) where {Tf} = Tf.(list_to_table(bias_list, :factor_own).data) .* ifelse.(elevation .< c.elev1, c.mult1, ifelse.(elevation .> c.elev2, c.mult3, c.mult2))
 
 @inline precip_cor(c::LinearPrecip{Tf}, elevation) where {Tf} = Tf.(elevation) .* c.mult .+ c.cst
 

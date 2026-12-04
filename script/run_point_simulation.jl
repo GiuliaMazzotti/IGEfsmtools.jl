@@ -33,7 +33,7 @@ function get_station_massif(list_id, shapefile_path)
     return vec(shp.massif_num)
 end
 
-const METRIC_COLS = ["config", "run_id", "id", "altitude", "massif", "band_lo", "n_days", "rmse", "bias", "r2"]
+const METRIC_COLS = ["config", "run_id", "id", "altitude", "massif", "year", "band_lo", "n_days", "rmse", "bias", "r2"]
 
 function append_inrun_metrics(path, new)
     new = select(new, METRIC_COLS)
@@ -285,62 +285,53 @@ include("tuning_track.jl")
 
     precips = [
         # "default" => [("INIT", "prec_multi") => scheme(LinearPrecip; mult = 0, cst = 1)],
-        # "default4" => [("INIT", "prec_multi") => scheme(YearMaxDateBiasPrecip; )]
+        "bias best" => [("INIT", "prec_multi") => scheme(YearMaxElevBiasPrecip; elev1 = 1300, elev2 = 1800)]        # YearMaxDateBiasPrecip
+
         # "105%" => [("INIT", "prec_multi") => scheme(LinearPrecip; mult = 0, cst = 1.05)],
         # "95%" => [("INIT", "prec_multi") => scheme(LinearPrecip; mult = 0, cst = 0.95)],
         # "linear" => [("INIT", "prec_multi") => scheme(LinearPrecip; )],
         # "exp" => [("INIT", "prec_multi") => scheme(ExpPrecip; )],
-        "bias" => [("INIT", "prec_multi") => scheme(YearMaxDateBiasPrecip; )],
-        "bias105%" => [("INIT", "prec_multi") => scheme(YearMaxDateBiasPrecip; mult = 1.05)],
-        "bias95%" => [("INIT", "prec_multi") => scheme(YearMaxDateBiasPrecip;  mult = 0.95)],
+
+        # "bias" => [("INIT", "prec_multi") => scheme(YearMaxDateBiasPrecip; )],                    # YearMaxDateBiasPrecip
+        # "bias105%" => [("INIT", "prec_multi") => scheme(YearMaxDateBiasPrecip; mult = 1.05)],     # YearMaxDateBiasPrecip
+        # "bias95%" => [("INIT", "prec_multi") => scheme(YearMaxDateBiasPrecip;  mult = 0.95)],     # YearMaxDateBiasPrecip
 
     ]
     z0 = [
-        "z0.002" => [],        
-        # "z0.001" => [("TUNING", "params", "z0_snow") =>  0.001],
-        "z0.01" => [("TUNING", "params", "z0_snow") =>  0.01],
-        "z0.05" => [("TUNING", "params", "z0_snow") =>  0.05],
+        # "z0.002" => [],
+        # "z0.01" => [("TUNING", "params", "z0_snow") =>  0.01],
         # "z0.05" => [("TUNING", "params", "z0_snow") =>  0.05],
-        "z0.1" => [("TUNING", "params", "z0_snow") =>  0.1],
-        "z0.2" => [("TUNING", "params", "z0_snow") =>  0.2],
-        # "z0slf" => [("TUNING", "params", "z0_snow") => ElevationTuned((1500, 2300), (0.2, 0.01))],
+        # "z0.1" => [("TUNING", "params", "z0_snow") =>  0.1],
+        # "z0.2" => [("TUNING", "params", "z0_snow") =>  0.2],
+        # "z0.5" => [("TUNING", "params", "z0_snow") =>  0.5],
 
+        # # "z0slf" => [("TUNING", "params", "z0_snow") => ElevationTuned((1500, 2300), (0.2, 0.01))],
+
+        "z0 best" => [("TUNING", "params", "z0_snow") => ElevationTuned((1000, 1900), (0.5, 0.002))],
     ]
     albedo = [
-        "alb default" => Pair{Tuple,Any}[],  
-        #  "afs0.8"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; afs = ElevationTuned((0, 4000), (0.8, 0.8)))],   
-        #  "afs0.9"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; afs = ElevationTuned((0, 4000), (0.9, 0.9)))],  
-        # "alb alradt" => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; ALRADT = false)],
-        "amin0.7"     => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; amin = 0.7)],
-        "amin0.65"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; amin = 0.65)],
-        "amin0.55"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; amin = 0.55)],
-        "amin0.5"     => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; amin = 0.5)],
-        "amin0.45"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; amin = 0.45)],
-        "alb adm130"   => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adm = 130)],
-        "alb adm70"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adm = 70)],
-        "alb adm50"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adm = 50)],
-        "alb adm30"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adm = 30)],
-        # "alb alradt+amin0.65"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; ALRADT = false, amin = 0.65)],
-        # "alb alradt+amin0.65+Sfminelev"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; ALRADT = false, amin = 0.65, Sfmin = ElevationTuned((1500, 2500), (10, 5)))],
-        # "alb alradt+amin0.65+adcelev"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; ALRADT = false, amin = 0.65, adc = ElevationTuned((1500, 2500), (3000, 5000)))],
-        # "alb alradt+amin0.7"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; ALRADT = false, amin = 0.7)],
-        # "alb alradt+amin0.7+Sfminelev"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; ALRADT = false, amin = 0.7, Sfmin = ElevationTuned((1500, 2500), (10, 5)))],
-        # "alb alradt+amin0.7+adcelev"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; ALRADT = false, amin = 0.7, adc = ElevationTuned((1500, 2500), (1000, 5000)))],
-        # "alb alradt+afs0.9"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; ALRADT = false, afs = ElevationTuned((0, 4000), (0.9, 0.9)))],
-        # "alb alradt+Sfmin5"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; Sfmin = 5)],
-        # "alb alradt+Sfmin15"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; Sfmin = 15)],
+        # "alb default" => Pair{Tuple,Any}[],  
 
-        "alb adc3000"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adc = ElevationTuned((0, 4000), (3000, 3000)))],
-        "alb adc4500"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adc = ElevationTuned((0, 4000), (4500, 4500)))],
-        "alb adc6000"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adc = ElevationTuned((0, 4000), (6000, 6000)))],
-        #  "amin0.7+adc3000"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adc = ElevationTuned((0, 4000), (3000, 3000)), amin = 0.7)],
-        #  "amin0.7+adc6000"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adc = ElevationTuned((0, 4000), (6000, 6000)), amin = 0.7)],
-        #  "amin0.5+adc3000"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adc = ElevationTuned((0, 4000), (3000, 3000)), amin = 0.5)],
-        #  "amin0.5+adc6000"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adc = ElevationTuned((0, 4000), (6000, 6000)), amin = 0.5)],
-        # "alb slf"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adm = 130, adc = ElevationTuned((1500, 2300), (3000, 6000)))],
-        # "alb slf+amin0.55"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adm = 130, adc = ElevationTuned((1500, 2300), (3000, 6000)), amin=0.55)],
-        # "alb alradt+amin0.7+adcelev2"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; ALRADT = false, amin = 0.7, adc = ElevationTuned((1300, 2500), (1000, 5000)))],
-        # "alb alradt+amin0.65+adcelev2"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; ALRADT = false, amin = 0.65, adc = ElevationTuned((1300, 2500), (1000, 5000)))],
+        # "amin0.7"     => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; amin = 0.7)],
+        # "amin0.65"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; amin = 0.65)],
+        # "amin0.55"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; amin = 0.55)],
+        # "amin0.5"     => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; amin = 0.5)],
+        # "amin0.45"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; amin = 0.45)],
+
+        # "alb adm130"   => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adm = 130)],
+        # "alb adm70"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adm = 70)],
+        # "alb adm50"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adm = 50)],
+        # "alb adm30"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adm = 30)],
+        # "alb adm10"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adm = 10)],
+        
+        # "alb adc500"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adc = ElevationTuned((0, 4000), (500, 500)))],
+        # "alb adc3000"   => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adc = ElevationTuned((0, 4000), (3000, 3000)))],
+        # "alb adc4500"   => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adc = ElevationTuned((0, 4000), (4500, 4500)))],
+        # "alb adc6000"   => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adc = ElevationTuned((0, 4000), (6000, 6000)))],
+
+        # # "alb slf"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; adm = 130, adc = ElevationTuned((1500, 2300), (3000, 6000)))],
+
+        "alb best"    => [("TUNING", "physics", "snow_albedo") => scheme(PrognosticAlbedo; amin = ElevationTuned((600, 1600), (0.45, 0.6)))],
     ]
 
     runs = product_runs(precips, z0, albedo)   # precips, z0, albedo 
@@ -365,7 +356,7 @@ obs = load_mdw_data("C:/Users/navarrel/Documents/Workspace/Data/obs/nivo/OBS_alp
 # Run simulation
 # **************************************************************************************************************
 sims, metrics = run_comparison(settings, obs, runs, Float32)
-@infiltrate
+
 # altitude bands, as before
 ALT_BANDS = [(0, 3000), (0, 500), (500, 1000), (1000, 1500), (1500, 2000), (2000, 2500), (2500, 3000)]
 names_of  = Dict(Int(i) => n for (i, n) in zip(settings["INIT"]["list_id"], settings["INIT"]["name"]) if !ismissing(i))
@@ -377,7 +368,7 @@ massif_of = Dict(Int(i) => m for (i, m) in zip(settings["INIT"]["list_id"], sett
 groups = station_groups(sort(collect(skipmissing(settings["INIT"]["list_id"]))), names_of)
 # groups = band_groups(ALT_BANDS)
 # groups = massif_groups(massif_of, sort(unique(skipmissing(settings["INIT"]["massif"]))))
-
+@infiltrate
 # for ((name, run_id), sim) in sims
 #     save_sim(sim, joinpath("C:/Users/navarrel/Documents/Workspace/Plots/figure/calib/sim/ensemble/", "sim_$(run_id).nc"))
 # end

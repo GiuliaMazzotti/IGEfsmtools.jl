@@ -14,6 +14,8 @@ function prepare_landuse(settings::Dict)
         precip_file = CSV.read("C:/Users/navarrel/Documents/Workspace/Calib/sim_2010_2024_select/metrics_max_hs.csv", DataFrame;).factor[:]
     elseif (settings["prec_multi"] isa (IGEfsmtools.SchemeSpec{YearMaxBiasPrecip}) || (settings["prec_multi"] isa IGEfsmtools.SchemeSpec{YearMaxDateBiasPrecip}))
         precip_file = CSV.read("C:/Users/navarrel/Documents/Workspace/Calib/sim_2010_2024_select/metrics_max_hs.csv", DataFrame;)
+    elseif (settings["prec_multi"] isa (IGEfsmtools.SchemeSpec{YearMaxElevBiasPrecip}) || (settings["prec_multi"] isa IGEfsmtools.SchemeSpec{YearMaxDateElevBiasPrecip}))
+        precip_file = (CSV.read("C:/Users/navarrel/Documents/Workspace/Calib/sim_2010_2024_select/metrics_max_hs.csv", DataFrame;), shapefile.Elevation[:])
     else 
         precip_file = shapefile.Elevation[:]
     end

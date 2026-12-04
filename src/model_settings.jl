@@ -29,7 +29,7 @@ end
 
 function build_path_settings()
     return OrderedDict(
-        "metrics" => "C:/Users/navarrel/Documents/Workspace/Calib/sim_2010_2024_select/metrics.csv",  #z0/metrics_z0.csv #precip/metrics_precip #sim_2010_2024_select
+        "metrics" => "C:/Users/navarrel/Documents/Workspace/Calib/sim_2010_2024_select/metrics_best.csv",  #z0/metrics_z0.csv #precip/metrics_precip #sim_2010_2024_select
         "hs_metrics" => "C:/Users/navarrel/Documents/Workspace/Calib/sim_2010_2024_select/metrics_max_hs.csv",
         "plot" => "C:/Users/navarrel/Documents/Workspace/Calib/sim_2010_2024_select/plots/",
         "sim" => "C:/Users/navarrel/Documents/Workspace/Calib/sim_2010_2024_select/"
