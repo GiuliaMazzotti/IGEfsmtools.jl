@@ -1,5 +1,7 @@
 include("data_management.jl")
 
+path = "C:/Users/navarrel/Documents/Workspace/Calib/sim_2010_2024_select/"
+
 # *************************************************************************
 # Loading sims
 # *************************************************************************
@@ -16,7 +18,7 @@ all_factors = max_hs_factors_runs(obs, sims; groups=groups)
 CSV.write(settings_path["hs_metrics"], all_factors)
 
 # **** Best config metrics ****
-best_sims = best_sims_per_station_per_year(settings_path["metrics_years"], sims)
+best_sims = best_sims_per_station_per_year(settings_path["metrics"], sims)
 CSV.write(settings_path["best_metrics"], best_sims[2])
 
 # *************************************************************************
@@ -26,12 +28,6 @@ CSV.write(settings_path["best_metrics"], best_sims[2])
 # On a single fig, plots one graph per group 
 fig = plot_runs(obs, sims; groups = groups)
 # save(settings_path["plot"]*"snowdepth_band.png", fig)
-
-# **** Scatter plots ****
-# figs = [label => plot_scatter_run(mtrcs) for (label, mtrcs) in all_groups_metrics]
-# for (label, f) in figs
-#     save(settings_path["plot"]*"max_scatter_$(replace(label, r"[^\w.\-]+" => "_")).png", f)
-# end
 
 # **** Single station plots ****
 ids = sort(collect(skipmissing(settings["INIT"]["list_id"])))
@@ -59,10 +55,6 @@ end
 boxplot = boxplot_metric(settings_path["metrics"]; col = :bias, groups = groups)
 save(settings_path["plot"]*"bias_boxplot.png", boxplot)
 
-#*********************
-heatmap = heatmap_metrics(settings_path["hs_metrics"]; col = :bias)
-save(settings_path["plot"]*"bias_heatmap.png", heatmap) 
-
 
 # *************************************************************************
 # Other plots
@@ -72,9 +64,9 @@ save(settings_path["plot"]*"bias_heatmap.png", heatmap)
 
 
 # *************************************************************************
-# Ensemble plots
+# Ensemble plots - metrics, time series
 # *************************************************************************
-sims_by_station, ranking_metrics = best_sims_per_station_per_year(settings_path["metrics"], sim_dir; n = 10)
+sims_by_station, ranking_metrics = best_sims_per_station_per_year(settings_path["metrics"], sim_dir; n = 1)
 
 # for (id, y) in sort(collect(keys(sims_by_station)))
 #     g = station_groups([id], names_of)
@@ -85,7 +77,9 @@ sims_by_station, ranking_metrics = best_sims_per_station_per_year(settings_path[
 #     end
 # end 
 
-#*********************
+# *************************************************************************
+# Ensemble plots - heatmap
+# *************************************************************************
 ids = sort(collect(skipmissing(settings["INIT"]["list_id"])))
 
 # plots heatmap of all configurations by station averaged over time
@@ -113,8 +107,28 @@ for id in ids
 end
 
 #*********************
-heatmap_grouped(metrics_path; groupcol = :altitude, col = :bias)
-
-#*********************
 heatmap = heatmap_metaanalysis(settings_path["hs_metrics"]; col=:factor_date)
 save(settings_path["plot"]*"heatmap_factor_date.png", heatmap) 
+
+#*********************
+heatmap = heatmap_metaanalysis_grouped(metrics_path; groupcol = :altitude, col = :bias)
+
+
+# *************************************************************************
+# Ensemble plots - map
+# *************************************************************************
+massif_shapefile = ArchGDAL.read("C:/Users/navarrel/Documents/Workspace/MNT_alpes/shapefile/2D/s2m/massifs_alpes_2154.shp")
+m_shapefile = ArchGDAL.getlayer(massif_shapefile, 0) |> DataFrame
+
+station_shapefile = ArchGDAL.read(settings["INIT"]["shapefile"])
+s_shapefile = ArchGDAL.getlayer(station_shapefile, 0) |> DataFrame
+
+#*********************
+# For metrics
+fig, tab = map_metaanalysis(settings_path["best_metrics"], m_shapefile, s_shapefile)
+
+#*********************
+# For params
+fig, tab = map_params(settings_path["metrics"], m_shapefile, s_shapefile)
+
+fig, tab = map_params_years(settings_path["metrics"], m_shapefile, s_shapefile)
