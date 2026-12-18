@@ -65,7 +65,16 @@ function materialize(s::SchemeSpec{T}, grid, landuse) where {T}
         r = resolve(v, grid, landuse)
         r isa AbstractVector ? reshape(r, grid.Nx, grid.Ny) : r
     end
-    return T{eltype(grid)}(grid; resolved...)
+    if T == MixedSubstrate
+        icecells = settings["INIT"]["glacier"]
+        scheme_param = T(SoilSubstrate{eltype(grid)}(), IceSubstrate{eltype(grid)}(), icecells)
+    elseif T == MixedLandCover
+        forestcells = iszero.(ones(eltype(grid), size(settings["INIT"]["glacier"])))
+        scheme_param = T(OpenCover{eltype(grid)}(), ForestCover{eltype(grid)}(), forestcells)
+    else
+        scheme_param = T{eltype(grid)}(grid; resolved...)
+    end
+    return scheme_param
 end
 
 """

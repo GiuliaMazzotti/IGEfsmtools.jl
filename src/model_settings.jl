@@ -4,7 +4,7 @@ function build_settings()
             "precision" => Float32,
             "prec_multi" => scheme(LinearPrecip; mult = 0, cst = 1), #scheme(LinearPrecip; mult = 0, cst = 1), #LogbisPrecip; mult1 = -0.015, mult2 = 0.44, cst = 48
             "file_path" => "C:/Users/navarrel/Documents/Workspace/Data/s2m/postes/meteo/FORCING_alpes_1958080106_2024080106_trans.nc", # change it
-            "shapefile" => "C:/Users/navarrel/Documents/Workspace/MNT_alpes/shapefile/1D/s2m/stations_reanalysis_S2M_alpes_massif_skyview.shp", # for s2m poste only
+            "shapefile" => "C:/Users/navarrel/Documents/Workspace/MNT_alpes/shapefile/1D/s2m/stations_reanalysis_S2M_alpes_massif_skyview_glacier.shp", # for s2m poste only
             "list_id" => sort([5001400, 204040011, 38005402, 74056405, 73013001, 73139401, 73034400, 5007001, 38020400, 204012911, 204010221, 
                                 73034002, 73071403, 74033400, 73040400, 73040005, 38040001, 6016001, 73047401, 73040402, 73055001, 5026001, 5026400, 
                                 74056400, 38567400, 38567407, 5064001, 204011751, 5038001, 74080002, 5077402, 38472403, 73132003, 74085001, 73227400, 

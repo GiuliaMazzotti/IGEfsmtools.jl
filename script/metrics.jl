@@ -15,6 +15,7 @@ cfg_id(l)          = string(l)
 # (2010 = Aug 2010 -> Jul 2011). Define it once and reuse it everywhere,
 # including the simulation (kcol).
 hyear(t) = Dates.year(t - Month(7) - Hour(6))
+hyear(t) = Dates.year.(t .- Month(7) .- Hour(6)) 
 
 # **************************************
 # Core: annual max per station. yearfun = Dates.year (calendar) or hyear.
@@ -40,6 +41,7 @@ end
 # mode = :own_max  -> obs annual max vs sim annual max
 # mode = :obs_date -> obs annual max vs sim value on the day of the obs max
 function yearly_pairs(al; mode = :own_max, yearfun = hyear)
+    @infiltrate
     obs_max, rows, years = max_hs(al.times, al.obs_aligned; yearfun)
     obs_max = obs_max ./ 100                                   # cm -> m
     if mode == :own_max

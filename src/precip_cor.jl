@@ -2,6 +2,11 @@ abstract type AbstractCorrection{Tf <: Real} end
 
 abstract type AbstractPrecip{Tf} <: AbstractCorrection{Tf} end
 
+Base.@kwdef struct LinearPrecip{Tf} <: AbstractPrecip{Tf}
+    mult::Tf = 0
+    cst::Tf = 1
+end
+
 Base.@kwdef struct MaxBiasPrecip{Tf} <: AbstractPrecip{Tf}
     mult::Tf = 1
 end
@@ -36,6 +41,8 @@ function list_to_table(list, factor::Symbol)
     return (data = table, ids = ids, years = yrs)
 end
 
+
+@inline precip_cor(c::LinearPrecip{Tf}, elevation) where {Tf} = Tf.(elevation) .* c.mult .+ c.cst
 
 @inline precip_cor(c::MaxBiasPrecip{Tf}, bias_list) where {Tf} = Tf.(bias_list) .* c.mult
 
